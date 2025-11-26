@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Company CRUD - Client</title>
+
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1e40af;
+      --danger: #dc2626;
+      --danger-dark: #b91c1c;
+      --text: #1f2937;
+      --border: #e5e7eb;
+      --radius: 12px;
+      --transition: 0.2s ease-in-out;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1rem;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      padding: 1.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      margin-bottom: 2rem;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    /* Inputs */
+    input {
+      width: 100%;
+      padding: 0.75rem;
+      margin: 0.5rem 0 1rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+    }
+
+    /* Buttons */
+    button {
+      padding: 0.8rem 1.2rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 1rem;
+      transition: var(--transition);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-dark);
+    }
+
+    /* Company cards */
+    .company {
+      border: 1px solid var(--border);
+      padding: 1rem;
+      border-radius: var(--radius);
+      background: #fff;
+      margin: 0.6rem 0;
+      transition: var(--transition);
+    }
+
+    .company:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+
+    .company-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-bottom: 0.3rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 1.5rem;
+      }
+
+      button {
+        width: 100%;
+        margin-top: 0.5rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Company CRUD (Web Client)</h1>
+</header>
+
+<div class="container">
+
+  <!-- Create Company -->
+  <div class="card">
+    <h2>Cadastrar Empresa</h2>
+
+    <input id="name" placeholder="Nome da Empresa"/>
+    <input id="reg" placeholder="CNPJ / Registro"/>
+    <input id="addr" placeholder="Endereço"/>
+
+    <button class="btn-primary" onclick="create()">Criar</button>
+  </div>
+
+  <!-- List Companies -->
+  <div class="card">
+    <h2>Empresas Registradas</h2>
+    <button class="btn-primary" onclick="list()">Atualizar Lista</button>
+
+    <div id="list" style="margin-top:1rem;"></div>
+  </div>
+
+</div>
+
+<script>
+const api = '/api/v1';
+
+async function create() {
+  const name = document.getElementById('name').value;
+  const reg = document.getElementById('reg').value;
+  const addr = document.getElementById('addr').value;
+
+  const res = await fetch(api + '/companies', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      name,
+      registration_number: reg,
+      address: addr
+    })
+  });
+
+  if (res.status === 201) {
+    alert('Empresa criada com sucesso!');
+    list();
+  } else {
+    const t = await res.text();
+    alert('Erro: ' + t);
+  }
+}
+
+async function list() {
+  const res = await fetch(api + '/companies');
+  const data = await res.json();
+  const el = document.getElementById('list');
+  el.innerHTML = '';
+
+  data.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'company';
+    div.innerHTML = `
+      <div class="company-title">${c.name}</div>
+      <div><strong>Registro:</strong> ${c.registration_number}</div>
+      <div><strong>Endereço:</strong> ${c.address || ''}</div>
+      <button class="btn-danger" style="margin-top:10px;" onclick="del('${c.id}')">
+        Deletar
+      </button>
+    `;
+    el.appendChild(div);
+  });
+}
+
+async function del(id) {
+  if (!confirm('Deseja realmente deletar esta empresa?')) return;
+  await fetch(api + '/companies/' + id, { method: 'DELETE' });
+  list();
+}
+
+window.onload = () => list();
+</script>
+
+</body>
+</html>
